@@ -1,187 +1,308 @@
-; ============================================================================
-; Virdant Tree-Sitter Syntax Highlighting Queries
-; Color reference: https://virdant.org/_static/virdant-syntax.css
-; ============================================================================
+; Virdant highlights
+;
+; Ordering follows the Neovim convention: general captures come first and
+; more specific captures later override them.
 
-; ----------------------------------------------------------------------------
-; Keywords (.k → #556B2F)
-; ----------------------------------------------------------------------------
+; ---------------------------------------------------------------------------
+; Identifiers (fallback)
+; ---------------------------------------------------------------------------
+
+(identifier) @variable
+
+; Every segment of a path after the first is a member access: `a.b.c`
+(path
+  "."
+  .
+  (identifier) @variable.member)
+
+(it) @variable.builtin
+
+; ---------------------------------------------------------------------------
+; Comments
+; ---------------------------------------------------------------------------
+
+(comment) @comment @spell
+
+(doc_comment) @comment.documentation @spell
+
+(doc_bang) @comment.documentation @spell
+
+; ---------------------------------------------------------------------------
+; Keywords
+; ---------------------------------------------------------------------------
+
+"import" @keyword.import
+
 [
-  "enum"
-  "width"
-  "builtin"
-  "fn"
-  "socket"
-  "import"
-  "ext"
-  "export"
   "mod"
-  "union"
+  "socket"
+  "platform"
+  "of"
+  "on"
+  "for"
+  "unused"
+  "dependson"
+] @keyword
+
+[
   "struct"
+  "union"
+  "enum"
+  "builtin"
   "type"
-  "cosi"
-  "soci"
-  "client"
-  "server"
-  "if"
-  "else"
-  "match"
-  "case"
+] @keyword.type
+
+[
+  "ext"
+  "pub"
   "incoming"
   "outgoing"
   "wire"
   "reg"
-  "on"
-  "of"
-  "unused"
+  "client"
+  "server"
+  "cosi"
+  "soci"
   "dyn"
-] @keyword
+] @keyword.modifier
 
-; ----------------------------------------------------------------------------
-; Boolean literals (.kc → #C65D3B)
-; ----------------------------------------------------------------------------
 [
-  "true"
-  "false"
-  "dontcare"
-] @boolean
+  "when"
+  "match"
+  "case"
+  "else"
+] @keyword.conditional
 
-; ----------------------------------------------------------------------------
-; Comments (.c1, .cm → #9CA892, italic)
-; ----------------------------------------------------------------------------
-(comment_line) @comment
-(comment_block) @comment
+; ---------------------------------------------------------------------------
+; Literals
+; ---------------------------------------------------------------------------
 
-; ----------------------------------------------------------------------------
-; Operators (.p → #8B6E47)
-; ----------------------------------------------------------------------------
 [
+  (nat_literal)
+  (word_literal)
+] @number
+
+(bit_literal) @boolean
+
+(string_literal) @string
+
+(escape_sequence) @string.escape
+
+[
+  (dontcare)
+  (hole)
+] @constant.builtin
+
+; ---------------------------------------------------------------------------
+; Packages / modules
+; ---------------------------------------------------------------------------
+
+(import
+  package: (identifier) @module)
+
+(ofness
+  package: (identifier) @module)
+
+; ---------------------------------------------------------------------------
+; Type definitions
+; ---------------------------------------------------------------------------
+
+(mod_def
+  name: (identifier) @type.definition)
+
+(struct_def
+  name: (identifier) @type.definition)
+
+(union_def
+  name: (identifier) @type.definition)
+
+(enum_def
+  name: (identifier) @type.definition)
+
+(builtin_def
+  name: (identifier) @type.definition)
+
+(socket_def
+  name: (identifier) @type.definition)
+
+(platform_def
+  name: (identifier) @type.definition)
+
+; `builtin type Word[n : Nat] {}`
+(generics
+  name: (identifier) @variable.parameter)
+
+(kind
+  name: (identifier) @type.builtin)
+
+; ---------------------------------------------------------------------------
+; Type references
+; ---------------------------------------------------------------------------
+
+(type
+  name: (ofness
+    name: (identifier) @type))
+
+; Types defined in the standard library (`lib/builtin.vir`)
+(type
+  name: (ofness
+    !package
+    name: (identifier) @type.builtin)
+  (#any-of? @type.builtin "Bit" "Word" "Clock" "Reset" "Valid"))
+
+(mod_instance
+  module: (ofness
+    name: (identifier) @type))
+
+(socket_instance
+  socket: (ofness
+    name: (identifier) @type))
+
+(for_clause
+  platform: (ofness
+    name: (identifier) @type))
+
+; ---------------------------------------------------------------------------
+; Declarations
+; ---------------------------------------------------------------------------
+
+; Ports, wires, and registers
+(component
+  name: (identifier) @variable)
+
+; Submodule and socket instances
+(mod_instance
+  name: (identifier) @variable)
+
+(socket_instance
+  name: (identifier) @variable)
+
+; Constructor parameters
+(param
+  name: (identifier) @variable.parameter)
+
+; Struct fields and socket channels
+(field_def
+  name: (identifier) @variable.member)
+
+(channel_def
+  name: (identifier) @variable.member)
+
+; ---------------------------------------------------------------------------
+; Expressions
+; ---------------------------------------------------------------------------
+
+; `foo(x)`, `pkg::foo(x)`
+(call_expression
+  function: (ofness
+    name: (identifier) @function.call))
+
+; `x->field`
+(field_expression
+  field: (identifier) @variable.member)
+
+; `${ field = value }`
+(assign
+  name: (identifier) @variable.member)
+
+; ---------------------------------------------------------------------------
+; Union constructors: `Ctor(...)`, `@Ctor(...)`
+; ---------------------------------------------------------------------------
+
+(ctor_def
+  name: (identifier) @constructor)
+
+(ctor_expression
+  "@" @constructor
+  name: (identifier) @constructor)
+
+(ctor_pattern
+  "@" @constructor
+  name: (identifier) @constructor)
+
+; ---------------------------------------------------------------------------
+; Enumerants: `Name = value`, `#Name`
+; ---------------------------------------------------------------------------
+
+(enumerant_def
+  name: (identifier) @constant)
+
+(enumerant_expression
+  "#" @constant
+  name: (identifier) @constant)
+
+(enumerant_pattern
+  "#" @constant
+  name: (identifier) @constant)
+
+; ---------------------------------------------------------------------------
+; Patterns
+; ---------------------------------------------------------------------------
+
+(binding_pattern
+  name: (identifier) @variable)
+
+; ---------------------------------------------------------------------------
+; Annotations: `@name`, `@name(args)`
+; ---------------------------------------------------------------------------
+
+(annotation
+  "@" @attribute
+  name: (identifier) @attribute)
+
+; ---------------------------------------------------------------------------
+; Operators
+; ---------------------------------------------------------------------------
+
+[
+  ; drivers
   ":="
   "<="
   ":=:"
-  "=>"
-  "->"
+  ; logical
   "&&"
   "||"
   "^^"
+  ; comparison
   "<"
-  "<="
   ">"
   ">="
   "=="
   "!="
+  ; additive
   "+"
   "-"
   "&"
   "|"
   "^"
+  ; unary
   "~"
   "!"
+  ; misc
+  "->"
+  "=>"
+  "="
+  ".."
 ] @operator
 
-; ----------------------------------------------------------------------------
-; Wildcard / don't-care operator (.no → #C65D3B)
-; ----------------------------------------------------------------------------
-"?" @punctuation.special
+; ---------------------------------------------------------------------------
+; Punctuation
+; ---------------------------------------------------------------------------
 
-; ----------------------------------------------------------------------------
-; Punctuation (.p → #8B6E47)
-; ----------------------------------------------------------------------------
 [
   "("
   ")"
-  "{"
-  "}"
   "["
   "]"
+  "{"
+  "}"
 ] @punctuation.bracket
 
-"," @punctuation.delimiter
-":" @punctuation.delimiter
-"." @punctuation.delimiter
-"::" @punctuation.delimiter
+[
+  ","
+  ":"
+  "::"
+  "."
+] @punctuation.delimiter
 
-; ----------------------------------------------------------------------------
-; Special variable "it" — same color as path segment / identifiers (.nv → #AE604F)
-; ----------------------------------------------------------------------------
-(path "it" @variable)
-
-; ----------------------------------------------------------------------------
-; Variables / identifiers (.nv → #AE604F)
-; ----------------------------------------------------------------------------
-(ident) @variable
-
-; ----------------------------------------------------------------------------
-; Type names (.nc → #B8851A)
-; ----------------------------------------------------------------------------
-(type) @type
-(moddef name: (ident) @type)
-(uniondef name: (ident) @type)
-(structdef name: (ident) @type)
-(enumdef name: (ident) @type)
-
-; ----------------------------------------------------------------------------
-; Built-in type names (.nb → #B8851A)
-; ----------------------------------------------------------------------------
-(ident) @type.builtin
-  (#any-of? @type.builtin
-    "Bit" "Word" "Vec" "Nat" "Shape" "tuple"
-    "Sint" "Uint" "Array" "List" "Option" "Result"
-    "Bool" "String" "Range")
-
-; ----------------------------------------------------------------------------
-; Enum variant names / constants (.no → #C65D3B)
-; ----------------------------------------------------------------------------
-(enumdef_stmt name: (ident) @constant)
-(expr_atom enumerant: (ident) @constant)
-"#" @punctuation.special
-(pat
-  "#" @punctuation.special
-  name: (ident) @constant)
-
-; ----------------------------------------------------------------------------
-; Number literals (.mi → #C65D3B)
-; ----------------------------------------------------------------------------
-(word) @number
-(nat) @number
-
-; ----------------------------------------------------------------------------
-; String literals
-; ----------------------------------------------------------------------------
-(str) @string
-
-; ----------------------------------------------------------------------------
-; Union constructors (.nd → #C65D3B)
-; ----------------------------------------------------------------------------
-(expr_atom ctor: (ident) @constructor)
-(expr_primary ctor: (ident) @constructor)
-"@" @constructor
-(pat
-  "@" @constructor
-  name: (ident) @constructor)
-
-; ----------------------------------------------------------------------------
-; Function definitions
-; ----------------------------------------------------------------------------
-(fndef name: (ident) @function)
-
-; ----------------------------------------------------------------------------
-; Parameters
-; ----------------------------------------------------------------------------
-(param name: (ident) @variable.parameter)
-
-; ----------------------------------------------------------------------------
-; Struct member fields
-; ----------------------------------------------------------------------------
-(structdef_stmt name: (ident) @variable.member)
-(assign name: (ident) @variable.member)
-
-; ----------------------------------------------------------------------------
-; Module instance names
-; ----------------------------------------------------------------------------
-(moddef_stmt_instance name: (ident) @constant)
-
-; ----------------------------------------------------------------------------
-; Socket definition names
-; ----------------------------------------------------------------------------
-(socketdef name: (ident) @type)
+"$" @punctuation.special
