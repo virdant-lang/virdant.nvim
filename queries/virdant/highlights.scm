@@ -41,6 +41,10 @@
   "on"
   "for"
   "unused"
+  "initial"
+  "default"
+  "let"
+  "tap"
   "dependson"
 ] @keyword
 
@@ -59,6 +63,8 @@
   "outgoing"
   "wire"
   "reg"
+  "bus"
+  "net"
   "client"
   "server"
   "cosi"
@@ -67,9 +73,10 @@
 ] @keyword.modifier
 
 [
+  "if"
   "when"
+  "with"
   "match"
-  "case"
   "else"
 ] @keyword.conditional
 
@@ -129,7 +136,7 @@
   name: (identifier) @type.definition)
 
 ; `builtin type Word[n : Nat] {}`
-(generics
+(kind_param
   name: (identifier) @variable.parameter)
 
 (kind
@@ -258,6 +265,9 @@
   ; drivers
   ":="
   "<="
+  "#="
+  "#-"
+  "#=#"
   ":=:"
   ; logical
   "&&"
@@ -271,7 +281,9 @@
   "!="
   ; additive
   "+"
+  "+."
   "-"
+  "-."
   "&"
   "|"
   "^"

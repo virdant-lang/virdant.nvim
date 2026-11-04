@@ -10,26 +10,26 @@ function M.setup(opts)
     extension = { vir = 'virdant' },
   })
 
-  -- LSP client registration for vir-lsp
+  -- LSP client registration for vir-ls
   vim.api.nvim_create_autocmd('FileType', {
-    group = vim.api.nvim_create_augroup('virdant-lsp', { clear = true }),
+    group = vim.api.nvim_create_augroup('virdant-ls', { clear = true }),
     pattern = 'virdant',
     callback = function()
       local lspconfig = require('lspconfig')
       local configs = require('lspconfig.configs')
 
-      if not configs['vir-lsp'] then
-        configs['vir-lsp'] = {
+      if not configs['vir-ls'] then
+        configs['vir-ls'] = {
           default_config = {
-            cmd = opts.lsp_cmd or { 'vir-lsp' },
+            cmd = opts.lsp_cmd or { 'vir-ls', 'serve' },
             filetypes = { 'virdant' },
             root_dir = lspconfig.util.root_pattern('.git', 'Virdant.toml'),
-            name = 'vir-lsp',
+            name = 'vir-ls',
           },
         }
       end
 
-      lspconfig['vir-lsp'].setup({})
+      lspconfig['vir-ls'].setup({})
     end,
   })
 
