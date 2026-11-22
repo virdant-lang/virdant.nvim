@@ -46,19 +46,21 @@
   "let"
   "tap"
   "dependson"
+  "memory"
+  "where"
 ] @keyword
 
 [
   "struct"
   "union"
   "enum"
-  "builtin"
   "type"
 ] @keyword.type
 
 [
   "ext"
   "pub"
+  "builtin"
   "incoming"
   "outgoing"
   "wire"
@@ -69,6 +71,9 @@
   "server"
   "cosi"
   "soci"
+  "forward"
+  "reverse"
+  "async"
   "dyn"
 ] @keyword.modifier
 
@@ -173,9 +178,21 @@
 ; Declarations
 ; ---------------------------------------------------------------------------
 
-; Ports, wires, and registers
+; Ports, wires, registers, and memories
 (component
   name: (identifier) @variable)
+
+(memory_component
+  name: (identifier) @variable)
+
+; Indexed driver: `mem[dyn addr] <= data`
+(indexed_driver
+  index: (nat_literal) @number)
+
+; `where` clause carriers: `where it.data dependson ...`
+(where_clause_item
+  carrier: (path
+    (it) @variable.builtin))
 
 ; Submodule and socket instances
 (mod_instance
