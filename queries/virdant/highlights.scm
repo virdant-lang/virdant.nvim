@@ -69,8 +69,6 @@
   "net"
   "client"
   "server"
-  "cosi"
-  "soci"
   "forward"
   "reverse"
   "async"
