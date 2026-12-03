@@ -223,7 +223,7 @@
 (field_expression
   field: (identifier) @variable.member)
 
-; `${ field = value }`
+; `${field=value}`
 (assign
   name: (identifier) @variable.member)
 
